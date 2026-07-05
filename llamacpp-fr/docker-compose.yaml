@@ -1,0 +1,40 @@
+services:
+  llama_tts:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: llama_tts_french
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: >
+      -m /models/Llama-OuteTTS-1.0-1B-Q8_0.gguf
+      -ngl 99
+      --port 8081
+      --host 0.0.0.0
+      --special
+
+  outetts_api:
+    build:
+      context: ./api
+    container_name: outetts_api_french
+    restart: unless-stopped
+    depends_on:
+      - llama_tts
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./models:/models:ro
+      - ./speakers:/speakers:ro
+    environment:
+      OUTETTS_LLAMA_SERVER: http://llama_tts:8081
+      OUTETTS_MODEL_PATH: /models/Llama-OuteTTS-1.0-1B-Q8_0.gguf
+      OUTETTS_TOKENIZER_PATH: OuteAI/Llama-OuteTTS-1.0-1B
+      OUTETTS_DEFAULT_SPEAKER: EN-FEMALE-1-NEUTRAL

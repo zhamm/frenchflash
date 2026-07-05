@@ -1,0 +1,1 @@
+{"detail":"torch.cat(): expected a non-empty list of Tensors"}
